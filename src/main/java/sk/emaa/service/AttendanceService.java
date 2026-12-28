@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
+import sk.emaa.security.SchoolAccess;
 import sk.emaa.dto.AttendanceDto;
 import sk.emaa.dto.AttendanceItemDto;
 import sk.emaa.dto.StudentAttendanceDto;
@@ -39,8 +40,12 @@ public class AttendanceService {
 	private DateTimeFormatter trainingDateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 	
 	private final DSLContext dsl;
+	private final SchoolAccess schoolAccess;
 
 	public void addTraining(TrainingDto training) throws IllegalStateException {
+	    schoolAccess.checkSchool(training.schoolId());
+	    schoolAccess.checkMartialArt(training.martialArtId());
+
 	    dsl.transaction(configuration -> {
 	        DSLContext dsl = DSL.using(configuration);
 	        
@@ -93,6 +98,7 @@ public class AttendanceService {
 	
 	@Transactional
 	public void deleteTraining(int trainingId) {
+	    schoolAccess.checkTraining(trainingId);
 
 	    // 1. Načítaj všetkých študentov ktorí boli prítomní a platia kreditom
 	    // Teraz čítame payment_type a credit zo STUDENT_MARTIAL_ART cez join na TRAINING
@@ -135,6 +141,8 @@ public class AttendanceService {
 
 	
 	public AttendanceDto getAttendance(int schoolId, int month, int year, int martialArtId) {
+	    schoolAccess.checkSchool(schoolId);
+	    schoolAccess.checkMartialArt(martialArtId);
 
 	    YearMonth yearMonth = YearMonth.of(year, month);
 	    LocalDate start = yearMonth.atDay(1);
@@ -170,7 +178,7 @@ public class AttendanceService {
 	        .and(Training.TRAINING.DATE.between(start, end))
 	        .and(Training.TRAINING.MARTIAL_ART_ID.eq(martialArtId))
 	        .and(Student.STUDENT.ACTIVE.isTrue())
-	        .orderBy(Student.STUDENT.LASTNAME.asc(), Training.TRAINING.DATE.asc())
+	        .orderBy(Student.STUDENT.LASTNAME.asc(), Student.STUDENT.FIRSTNAME.asc(), Student.STUDENT.ID.asc(), Training.TRAINING.DATE.asc())
 	        .fetch();
 
 	    Map<Integer, Map<LocalDate, AttendanceItemDto>> attendanceMap = new LinkedHashMap<>();
@@ -199,12 +207,13 @@ public class AttendanceService {
 	        
 	        boolean paid;
 	        if (AppConstants.paymentType_monthly.equals(paymentType)) {
-	            String monthYear = String.format("%02d/%d", month, year);
 	            Integer count = dsl.selectCount()
 	                .from(CreditTransaction.CREDIT_TRANSACTION)
 	                .where(CreditTransaction.CREDIT_TRANSACTION.STUDENT_ID.eq(studentId))
 	                .and(CreditTransaction.CREDIT_TRANSACTION.MARTIAL_ART_ID.eq(martialArtId))
-	                .and(CreditTransaction.CREDIT_TRANSACTION.DESCRIPTION.eq(monthYear))
+	                .and(CreditTransaction.CREDIT_TRANSACTION.PAYMENT_TYPE.eq(AppConstants.paymentType_monthly))
+	                .and(CreditTransaction.CREDIT_TRANSACTION.PERIOD_MONTH.eq(month))
+	                .and(CreditTransaction.CREDIT_TRANSACTION.PERIOD_YEAR.eq(year))
 	                .fetchOne(0, Integer.class);
 	            paid = (count != null && count > 0);
 	        } else if (AppConstants.paymentType_credit.equals(paymentType)) {
@@ -214,9 +223,10 @@ public class AttendanceService {
 	                .from(CreditTransaction.CREDIT_TRANSACTION)
 	                .where(CreditTransaction.CREDIT_TRANSACTION.STUDENT_ID.eq(studentId))
 	                .and(CreditTransaction.CREDIT_TRANSACTION.MARTIAL_ART_ID.eq(martialArtId))
-	                .and(CreditTransaction.CREDIT_TRANSACTION.DESCRIPTION.eq(String.valueOf(year)))
+	                .and(CreditTransaction.CREDIT_TRANSACTION.PAYMENT_TYPE.eq(AppConstants.paymentType_yearly))
+	                .and(CreditTransaction.CREDIT_TRANSACTION.PERIOD_YEAR.eq(year))
 	                .fetchOne(0, Integer.class);
-	            paid = (count == 1);
+	            paid = (count != null && count > 0);
 	        } else {
 	            paid = true; // NO_PAYMENT
 	        }
@@ -260,6 +270,8 @@ public class AttendanceService {
 	
 	@Transactional
 	public void updateAttendance(int attendanceId, int trainingId, boolean present) {
+	    schoolAccess.checkAttendance(attendanceId, trainingId);
+
 	    // 1. Načítaj Attendance
 	    var record = dsl.select(
 	            Attendance.ATTENDANCE.PRESENT,
@@ -322,7 +334,7 @@ public class AttendanceService {
 	                .set(CreditTransaction.CREDIT_TRANSACTION.STUDENT_ID, studentId)
 	                .set(CreditTransaction.CREDIT_TRANSACTION.MARTIAL_ART_ID, martialArtId)
 	                .set(CreditTransaction.CREDIT_TRANSACTION.AMOUNT, delta * basePaymentAmount)
-	                .set(CreditTransaction.CREDIT_TRANSACTION.DESCRIPTION, delta > 0 ? "Vrátenie kreditu" : "Odpočet kreditu")
+	                .set(CreditTransaction.CREDIT_TRANSACTION.TRANSACTION_TYPE, delta > 0 ? AppConstants.TRANSACTION_TYPE_REFUND : AppConstants.TRANSACTION_TYPE_DEDUCTION)
 	                .set(CreditTransaction.CREDIT_TRANSACTION.PAYMENT_TYPE, AppConstants.paymentType_credit)
 	                .set(CreditTransaction.CREDIT_TRANSACTION.TRAINING_ID, trainingId)
 	                .execute();

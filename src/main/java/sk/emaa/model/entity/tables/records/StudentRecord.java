@@ -148,16 +148,16 @@ public class StudentRecord extends UpdatableRecordImpl<StudentRecord> {
     }
 
     /**
-     * Setter for <code>public.student.mobil</code>.
+     * Setter for <code>public.student.mobile</code>.
      */
-    public void setMobil(String value) {
+    public void setMobile(String value) {
         set(9, value);
     }
 
     /**
-     * Getter for <code>public.student.mobil</code>.
+     * Getter for <code>public.student.mobile</code>.
      */
-    public String getMobil() {
+    public String getMobile() {
         return (String) get(9);
     }
 
@@ -287,62 +287,6 @@ public class StudentRecord extends UpdatableRecordImpl<StudentRecord> {
         return (String) get(18);
     }
 
-    /**
-     * Setter for <code>public.student.grade</code>.
-     */
-    public void setGrade(Integer value) {
-        set(19, value);
-    }
-
-    /**
-     * Getter for <code>public.student.grade</code>.
-     */
-    public Integer getGrade() {
-        return (Integer) get(19);
-    }
-
-    /**
-     * Setter for <code>public.student.base_payment_amount</code>.
-     */
-    public void setBasePaymentAmount(Integer value) {
-        set(20, value);
-    }
-
-    /**
-     * Getter for <code>public.student.base_payment_amount</code>.
-     */
-    public Integer getBasePaymentAmount() {
-        return (Integer) get(20);
-    }
-
-    /**
-     * Setter for <code>public.student.payment_type</code>.
-     */
-    public void setPaymentType(String value) {
-        set(21, value);
-    }
-
-    /**
-     * Getter for <code>public.student.payment_type</code>.
-     */
-    public String getPaymentType() {
-        return (String) get(21);
-    }
-
-    /**
-     * Setter for <code>public.student.credit</code>.
-     */
-    public void setCredit(Integer value) {
-        set(22, value);
-    }
-
-    /**
-     * Getter for <code>public.student.credit</code>.
-     */
-    public Integer getCredit() {
-        return (Integer) get(22);
-    }
-
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -366,7 +310,7 @@ public class StudentRecord extends UpdatableRecordImpl<StudentRecord> {
     /**
      * Create a detached, initialised StudentRecord
      */
-    public StudentRecord(Integer id, String firstname, String lastname, String gender, String idCard, String street, String streetNo, String city, String zipCode, String mobil, String email, Integer schoolId, Boolean vegetarian, Boolean glutenFree, Boolean active, LocalDate birthdate, LocalDateTime createdAt, String nationalId, String studentType, Integer grade, Integer basePaymentAmount, String paymentType, Integer credit) {
+    public StudentRecord(Integer id, String firstname, String lastname, String gender, String idCard, String street, String streetNo, String city, String zipCode, String mobile, String email, Integer schoolId, Boolean vegetarian, Boolean glutenFree, Boolean active, LocalDate birthdate, LocalDateTime createdAt, String nationalId, String studentType) {
         super(Student.STUDENT);
 
         setId(id);
@@ -378,7 +322,7 @@ public class StudentRecord extends UpdatableRecordImpl<StudentRecord> {
         setStreetNo(streetNo);
         setCity(city);
         setZipCode(zipCode);
-        setMobil(mobil);
+        setMobile(mobile);
         setEmail(email);
         setSchoolId(schoolId);
         setVegetarian(vegetarian);
@@ -388,10 +332,6 @@ public class StudentRecord extends UpdatableRecordImpl<StudentRecord> {
         setCreatedAt(createdAt);
         setNationalId(nationalId);
         setStudentType(studentType);
-        setGrade(grade);
-        setBasePaymentAmount(basePaymentAmount);
-        setPaymentType(paymentType);
-        setCredit(credit);
         resetChangedOnNotNull();
     }
 }

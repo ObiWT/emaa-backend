@@ -17,6 +17,7 @@ import sk.emaa.model.entity.tables.FlywaySchemaHistory;
 import sk.emaa.model.entity.tables.MartialArt;
 import sk.emaa.model.entity.tables.Role;
 import sk.emaa.model.entity.tables.School;
+import sk.emaa.model.entity.tables.SchoolMartialArt;
 import sk.emaa.model.entity.tables.Student;
 import sk.emaa.model.entity.tables.StudentMartialArt;
 import sk.emaa.model.entity.tables.StudentType;
@@ -67,6 +68,11 @@ public class Public extends SchemaImpl {
      * The table <code>public.school</code>.
      */
     public final School SCHOOL = School.SCHOOL;
+
+    /**
+     * The table <code>public.school_martial_art</code>.
+     */
+    public final SchoolMartialArt SCHOOL_MARTIAL_ART = SchoolMartialArt.SCHOOL_MARTIAL_ART;
 
     /**
      * The table <code>public.student</code>.
@@ -120,6 +126,7 @@ public class Public extends SchemaImpl {
             MartialArt.MARTIAL_ART,
             Role.ROLE,
             School.SCHOOL,
+            SchoolMartialArt.SCHOOL_MARTIAL_ART,
             Student.STUDENT,
             StudentMartialArt.STUDENT_MARTIAL_ART,
             StudentType.STUDENT_TYPE,

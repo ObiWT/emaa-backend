@@ -63,73 +63,101 @@ public class CreditTransactionRecord extends UpdatableRecordImpl<CreditTransacti
     }
 
     /**
-     * Setter for <code>public.credit_transaction.description</code>.
-     */
-    public void setDescription(String value) {
-        set(3, value);
-    }
-
-    /**
-     * Getter for <code>public.credit_transaction.description</code>.
-     */
-    public String getDescription() {
-        return (String) get(3);
-    }
-
-    /**
      * Setter for <code>public.credit_transaction.payment_type</code>.
      */
     public void setPaymentType(String value) {
-        set(4, value);
+        set(3, value);
     }
 
     /**
      * Getter for <code>public.credit_transaction.payment_type</code>.
      */
     public String getPaymentType() {
-        return (String) get(4);
+        return (String) get(3);
     }
 
     /**
      * Setter for <code>public.credit_transaction.created_at</code>.
      */
     public void setCreatedAt(LocalDateTime value) {
-        set(5, value);
+        set(4, value);
     }
 
     /**
      * Getter for <code>public.credit_transaction.created_at</code>.
      */
     public LocalDateTime getCreatedAt() {
-        return (LocalDateTime) get(5);
+        return (LocalDateTime) get(4);
     }
 
     /**
      * Setter for <code>public.credit_transaction.training_id</code>.
      */
     public void setTrainingId(Integer value) {
-        set(6, value);
+        set(5, value);
     }
 
     /**
      * Getter for <code>public.credit_transaction.training_id</code>.
      */
     public Integer getTrainingId() {
-        return (Integer) get(6);
+        return (Integer) get(5);
     }
 
     /**
      * Setter for <code>public.credit_transaction.martial_art_id</code>.
      */
     public void setMartialArtId(Integer value) {
-        set(7, value);
+        set(6, value);
     }
 
     /**
      * Getter for <code>public.credit_transaction.martial_art_id</code>.
      */
     public Integer getMartialArtId() {
-        return (Integer) get(7);
+        return (Integer) get(6);
+    }
+
+    /**
+     * Setter for <code>public.credit_transaction.transaction_type</code>.
+     */
+    public void setTransactionType(String value) {
+        set(7, value);
+    }
+
+    /**
+     * Getter for <code>public.credit_transaction.transaction_type</code>.
+     */
+    public String getTransactionType() {
+        return (String) get(7);
+    }
+
+    /**
+     * Setter for <code>public.credit_transaction.period_month</code>.
+     */
+    public void setPeriodMonth(Integer value) {
+        set(8, value);
+    }
+
+    /**
+     * Getter for <code>public.credit_transaction.period_month</code>.
+     */
+    public Integer getPeriodMonth() {
+        return (Integer) get(8);
+    }
+
+    /**
+     * Setter for <code>public.credit_transaction.period_year</code>.
+     */
+    public void setPeriodYear(Integer value) {
+        set(9, value);
+    }
+
+    /**
+     * Getter for <code>public.credit_transaction.period_year</code>.
+     */
+    public Integer getPeriodYear() {
+        return (Integer) get(9);
     }
 
     // -------------------------------------------------------------------------
@@ -155,17 +183,19 @@ public class CreditTransactionRecord extends UpdatableRecordImpl<CreditTransacti
     /**
      * Create a detached, initialised CreditTransactionRecord
      */
-    public CreditTransactionRecord(Integer id, Integer studentId, Integer amount, String description, String paymentType, LocalDateTime createdAt, Integer trainingId, Integer martialArtId) {
+    public CreditTransactionRecord(Integer id, Integer studentId, Integer amount, String paymentType, LocalDateTime createdAt, Integer trainingId, Integer martialArtId, String transactionType, Integer periodMonth, Integer periodYear) {
         super(CreditTransaction.CREDIT_TRANSACTION);
 
         setId(id);
         setStudentId(studentId);
         setAmount(amount);
-        setDescription(description);
         setPaymentType(paymentType);
         setCreatedAt(createdAt);
         setTrainingId(trainingId);
         setMartialArtId(martialArtId);
+        setTransactionType(transactionType);
+        setPeriodMonth(periodMonth);
+        setPeriodYear(periodYear);
         resetChangedOnNotNull();
     }
 }

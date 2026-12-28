@@ -10,7 +10,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
-import org.jooq.Check;
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
@@ -30,7 +29,6 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
-import org.jooq.impl.Internal;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -112,9 +110,9 @@ public class Student extends TableImpl<StudentRecord> {
     public final TableField<StudentRecord, String> ZIP_CODE = createField(DSL.name("zip_code"), SQLDataType.VARCHAR(20), this, "");
 
     /**
-     * The column <code>public.student.mobil</code>.
+     * The column <code>public.student.mobile</code>.
      */
-    public final TableField<StudentRecord, String> MOBIL = createField(DSL.name("mobil"), SQLDataType.VARCHAR(20), this, "");
+    public final TableField<StudentRecord, String> MOBILE = createField(DSL.name("mobile"), SQLDataType.VARCHAR(20), this, "");
 
     /**
      * The column <code>public.student.email</code>.
@@ -159,27 +157,7 @@ public class Student extends TableImpl<StudentRecord> {
     /**
      * The column <code>public.student.student_type</code>.
      */
-    public final TableField<StudentRecord, String> STUDENT_TYPE = createField(DSL.name("student_type"), SQLDataType.VARCHAR(20).defaultValue(DSL.field(DSL.raw("'STUDENT'::character varying"), SQLDataType.VARCHAR)), this, "");
-
-    /**
-     * The column <code>public.student.grade</code>.
-     */
-    public final TableField<StudentRecord, Integer> GRADE = createField(DSL.name("grade"), SQLDataType.INTEGER, this, "");
-
-    /**
-     * The column <code>public.student.base_payment_amount</code>.
-     */
-    public final TableField<StudentRecord, Integer> BASE_PAYMENT_AMOUNT = createField(DSL.name("base_payment_amount"), SQLDataType.INTEGER, this, "");
-
-    /**
-     * The column <code>public.student.payment_type</code>.
-     */
-    public final TableField<StudentRecord, String> PAYMENT_TYPE = createField(DSL.name("payment_type"), SQLDataType.VARCHAR(10), this, "");
-
-    /**
-     * The column <code>public.student.credit</code>.
-     */
-    public final TableField<StudentRecord, Integer> CREDIT = createField(DSL.name("credit"), SQLDataType.INTEGER.defaultValue(DSL.field(DSL.raw("0"), SQLDataType.INTEGER)), this, "");
+    public final TableField<StudentRecord, String> STUDENT_TYPE = createField(DSL.name("student_type"), SQLDataType.VARCHAR(20), this, "");
 
     private Student(Name alias, Table<StudentRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -332,13 +310,6 @@ public class Student extends TableImpl<StudentRecord> {
      */
     public MartialArtPath martialArt() {
         return studentMartialArt().martialArt();
-    }
-
-    @Override
-    public List<Check<StudentRecord>> getChecks() {
-        return Arrays.asList(
-            Internal.createCheck(this, DSL.name("student_payment_type_check"), "(((payment_type)::text = ANY ((ARRAY['MONTHLY'::character varying, 'YEARLY'::character varying, 'CREDIT'::character varying, 'NO_PAYMENT'::character varying])::text[])))", true)
-        );
     }
 
     @Override

@@ -36,6 +36,7 @@ import sk.emaa.model.entity.Keys;
 import sk.emaa.model.entity.Public;
 import sk.emaa.model.entity.tables.CreditTransaction.CreditTransactionPath;
 import sk.emaa.model.entity.tables.School.SchoolPath;
+import sk.emaa.model.entity.tables.SchoolMartialArt.SchoolMartialArtPath;
 import sk.emaa.model.entity.tables.Student.StudentPath;
 import sk.emaa.model.entity.tables.StudentMartialArt.StudentMartialArtPath;
 import sk.emaa.model.entity.tables.Training.TrainingPath;
@@ -87,31 +88,6 @@ public class MartialArt extends TableImpl<MartialArtRecord> {
      * The column <code>public.martial_art.variant</code>.
      */
     public final TableField<MartialArtRecord, String> VARIANT = createField(DSL.name("variant"), SQLDataType.VARCHAR(30), this, "");
-
-    /**
-     * The column <code>public.martial_art.school_id</code>.
-     */
-    public final TableField<MartialArtRecord, Integer> SCHOOL_ID = createField(DSL.name("school_id"), SQLDataType.INTEGER, this, "");
-
-    /**
-     * The column <code>public.martial_art.active</code>.
-     */
-    public final TableField<MartialArtRecord, Boolean> ACTIVE = createField(DSL.name("active"), SQLDataType.BOOLEAN.defaultValue(DSL.field(DSL.raw("true"), SQLDataType.BOOLEAN)), this, "");
-
-    /**
-     * The column <code>public.martial_art.credit_payment</code>.
-     */
-    public final TableField<MartialArtRecord, Integer> CREDIT_PAYMENT = createField(DSL.name("credit_payment"), SQLDataType.INTEGER, this, "");
-
-    /**
-     * The column <code>public.martial_art.monthly_payment</code>.
-     */
-    public final TableField<MartialArtRecord, Integer> MONTHLY_PAYMENT = createField(DSL.name("monthly_payment"), SQLDataType.INTEGER, this, "");
-
-    /**
-     * The column <code>public.martial_art.yearly_payment</code>.
-     */
-    public final TableField<MartialArtRecord, Integer> YEARLY_PAYMENT = createField(DSL.name("yearly_payment"), SQLDataType.INTEGER, this, "");
 
     /**
      * The column <code>public.martial_art.color</code>.
@@ -197,24 +173,7 @@ public class MartialArt extends TableImpl<MartialArtRecord> {
 
     @Override
     public List<UniqueKey<MartialArtRecord>> getUniqueKeys() {
-        return Arrays.asList(Keys.MARTIAL_ART_CODE_SCHOOL_ID_KEY);
-    }
-
-    @Override
-    public List<ForeignKey<MartialArtRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.MARTIAL_ART__MARTIAL_ART_SCHOOL_ID_FKEY);
-    }
-
-    private transient SchoolPath _school;
-
-    /**
-     * Get the implicit join path to the <code>public.school</code> table.
-     */
-    public SchoolPath school() {
-        if (_school == null)
-            _school = new SchoolPath(this, Keys.MARTIAL_ART__MARTIAL_ART_SCHOOL_ID_FKEY, null);
-
-        return _school;
+        return Arrays.asList(Keys.MARTIAL_ART_CODE_KEY);
     }
 
     private transient CreditTransactionPath _creditTransaction;
@@ -228,6 +187,19 @@ public class MartialArt extends TableImpl<MartialArtRecord> {
             _creditTransaction = new CreditTransactionPath(this, null, Keys.CREDIT_TRANSACTION__CREDIT_TRANSACTION_MARTIAL_ART_ID_FKEY.getInverseKey());
 
         return _creditTransaction;
+    }
+
+    private transient SchoolMartialArtPath _schoolMartialArt;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.school_martial_art</code> table
+     */
+    public SchoolMartialArtPath schoolMartialArt() {
+        if (_schoolMartialArt == null)
+            _schoolMartialArt = new SchoolMartialArtPath(this, null, Keys.SCHOOL_MARTIAL_ART__SCHOOL_MARTIAL_ART_MARTIAL_ART_ID_FKEY.getInverseKey());
+
+        return _schoolMartialArt;
     }
 
     private transient StudentMartialArtPath _studentMartialArt;
@@ -254,6 +226,14 @@ public class MartialArt extends TableImpl<MartialArtRecord> {
             _training = new TrainingPath(this, null, Keys.TRAINING__TRAINING_MARTIAL_ART_ID_FKEY.getInverseKey());
 
         return _training;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the <code>public.school</code>
+     * table
+     */
+    public SchoolPath school() {
+        return schoolMartialArt().school();
     }
 
     /**

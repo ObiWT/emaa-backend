@@ -3,12 +3,14 @@ package sk.emaa.service;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import sk.emaa.security.SchoolAccess;
 import sk.emaa.dto.StudentDto;
 import sk.emaa.dto.StudentMartialArtDto;
 import sk.emaa.model.entity.tables.CreditTransaction;
@@ -26,8 +28,11 @@ public class StudentService {
     private DateTimeFormatter birthdateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 	
     private final DSLContext dsl;
+    private final SchoolAccess schoolAccess;
 	
     public List<StudentDto> loadStudents(int schoolId) {
+        schoolAccess.checkSchool(schoolId);
+
         List<StudentRecord> students = dsl.selectFrom(Student.STUDENT)
                 .where(Student.STUDENT.SCHOOL_ID.eq(schoolId))
                 .orderBy(Student.STUDENT.CREATED_AT.asc())
@@ -39,25 +44,27 @@ public class StudentService {
     }
 
     public void createStudent(StudentDto student) {
+        checkMartialArts(student);
+
         StudentRecord studentRecord = mapToRecord(student);
         studentRecord.changed(Student.STUDENT.ID, false);
 
         dsl.transaction(configuration -> {
             DSLContext ctx = DSL.using(configuration);
 
-            ctx.insertInto(Student.STUDENT)
+            Integer studentId = ctx.insertInto(Student.STUDENT)
                .set(studentRecord)
-               .execute();
-
-            Integer studentId = ctx.select(DSL.max(Student.STUDENT.ID))
-                                   .from(Student.STUDENT)
-                                   .fetchOne(0, Integer.class);
+               .returning(Student.STUDENT.ID)
+               .fetchOne(Student.STUDENT.ID);
 
             saveStudentMartialArts(ctx, studentId, student);
         });
     }
 
     public void updateStudent(StudentDto student) {
+        schoolAccess.checkStudent(student.id());
+        checkMartialArts(student);
+
         StudentRecord studentRecord = mapToRecord(student);
         dsl.transaction(configuration -> {
             DSLContext ctx = DSL.using(configuration);
@@ -69,6 +76,15 @@ public class StudentService {
 
             saveStudentMartialArts(ctx, student.id(), student);
         });
+    }
+
+    private void checkMartialArts(StudentDto student) {
+        if (student.martialArts() == null) return;
+
+        student.martialArts().stream()
+            .map(StudentMartialArtDto::martialArtId)
+            .filter(Objects::nonNull)
+            .forEach(schoolAccess::checkMartialArt);
     }
 
     private void saveStudentMartialArts(DSLContext ctx, int studentId, StudentDto dto) {
@@ -108,6 +124,8 @@ public class StudentService {
     }
     
     public StudentDto getStudent(int id) {
+        schoolAccess.checkStudent(id);
+
         StudentRecord student = dsl.selectFrom(Student.STUDENT)
                 .where(Student.STUDENT.ID.eq(id))
                 .fetchOne();
@@ -115,6 +133,9 @@ public class StudentService {
     }
 	
     public StudentDto addCredit(int studentId, int martialArtId, int amountToAdd, int basePaymentAmount) {
+        schoolAccess.checkStudent(studentId);
+        schoolAccess.checkMartialArt(martialArtId);
+
         return dsl.<StudentDto>transactionResult(configuration -> {
             DSLContext ctx = DSL.using(configuration);
 
@@ -131,7 +152,7 @@ public class StudentService {
             tx.setStudentId(studentId);
             tx.setMartialArtId(martialArtId);
             tx.setAmount(amountToAdd * basePaymentAmount);
-            tx.setDescription("DOBITIE KREDITU");
+            tx.setTransactionType(AppConstants.TRANSACTION_TYPE_TOP_UP);
             tx.setPaymentType(AppConstants.paymentType_credit);
             tx.store();
 
@@ -182,7 +203,7 @@ public class StudentService {
                 record.getStreetNo(),
                 record.getCity(),
                 record.getZipCode(),
-                record.getMobil(),
+                record.getMobile(),
                 record.getEmail(),
                 record.getSchoolId(),
                 record.getVegetarian(),
@@ -206,9 +227,9 @@ public class StudentService {
         record.setStreetNo(dto.streetNo());
         record.setCity(dto.city());
         record.setZipCode(dto.zipCode());
-        record.setMobil(dto.mobil());
+        record.setMobile(dto.mobile());
         record.setEmail(dto.email());
-        record.setSchoolId(dto.schoolId());
+        record.setSchoolId(schoolAccess.currentSchoolId()); // vždy škola prihláseného používateľa
         record.setVegetarian(dto.vegetarian());
         record.setGlutenFree(dto.glutenFree());
         record.setActive(dto.active());

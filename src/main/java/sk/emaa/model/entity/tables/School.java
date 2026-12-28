@@ -31,6 +31,7 @@ import org.jooq.impl.TableImpl;
 import sk.emaa.model.entity.Keys;
 import sk.emaa.model.entity.Public;
 import sk.emaa.model.entity.tables.MartialArt.MartialArtPath;
+import sk.emaa.model.entity.tables.SchoolMartialArt.SchoolMartialArtPath;
 import sk.emaa.model.entity.tables.Student.StudentPath;
 import sk.emaa.model.entity.tables.Training.TrainingPath;
 import sk.emaa.model.entity.tables.UserAccount.UserAccountPath;
@@ -150,17 +151,17 @@ public class School extends TableImpl<SchoolRecord> {
         return Keys.SCHOOL_PKEY;
     }
 
-    private transient MartialArtPath _martialArt;
+    private transient SchoolMartialArtPath _schoolMartialArt;
 
     /**
-     * Get the implicit to-many join path to the <code>public.martial_art</code>
-     * table
+     * Get the implicit to-many join path to the
+     * <code>public.school_martial_art</code> table
      */
-    public MartialArtPath martialArt() {
-        if (_martialArt == null)
-            _martialArt = new MartialArtPath(this, null, Keys.MARTIAL_ART__MARTIAL_ART_SCHOOL_ID_FKEY.getInverseKey());
+    public SchoolMartialArtPath schoolMartialArt() {
+        if (_schoolMartialArt == null)
+            _schoolMartialArt = new SchoolMartialArtPath(this, null, Keys.SCHOOL_MARTIAL_ART__SCHOOL_MARTIAL_ART_SCHOOL_ID_FKEY.getInverseKey());
 
-        return _martialArt;
+        return _schoolMartialArt;
     }
 
     private transient StudentPath _student;
@@ -200,6 +201,14 @@ public class School extends TableImpl<SchoolRecord> {
             _userAccount = new UserAccountPath(this, null, Keys.USER_ACCOUNT__USER_ACCOUNT_SCHOOL_ID_FKEY.getInverseKey());
 
         return _userAccount;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the
+     * <code>public.martial_art</code> table
+     */
+    public MartialArtPath martialArt() {
+        return schoolMartialArt().martialArt();
     }
 
     @Override

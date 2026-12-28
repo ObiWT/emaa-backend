@@ -10,6 +10,7 @@ import sk.emaa.model.entity.tables.FlywaySchemaHistory;
 import sk.emaa.model.entity.tables.MartialArt;
 import sk.emaa.model.entity.tables.Role;
 import sk.emaa.model.entity.tables.School;
+import sk.emaa.model.entity.tables.SchoolMartialArt;
 import sk.emaa.model.entity.tables.Student;
 import sk.emaa.model.entity.tables.StudentMartialArt;
 import sk.emaa.model.entity.tables.StudentType;
@@ -53,6 +54,11 @@ public class Tables {
      * The table <code>public.school</code>.
      */
     public static final School SCHOOL = School.SCHOOL;
+
+    /**
+     * The table <code>public.school_martial_art</code>.
+     */
+    public static final SchoolMartialArt SCHOOL_MARTIAL_ART = SchoolMartialArt.SCHOOL_MARTIAL_ART;
 
     /**
      * The table <code>public.student</code>.

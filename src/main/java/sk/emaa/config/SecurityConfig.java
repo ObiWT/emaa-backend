@@ -18,6 +18,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import sk.emaa.security.JwtAuthenticationFilter;
 
@@ -39,6 +40,8 @@ public class SecurityConfig {
         .cors(withDefaults())
         .csrf(csrf -> csrf.disable())
         .authorizeHttpRequests(auth -> auth
+            // interné presmerovanie na /error, inak by sa každá chyba zmenila na 403
+            .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
             .requestMatchers(
                 "/api/login"
             ).permitAll()

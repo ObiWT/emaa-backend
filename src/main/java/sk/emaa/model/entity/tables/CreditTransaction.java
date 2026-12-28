@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
+import org.jooq.Check;
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
@@ -28,6 +29,7 @@ import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -76,11 +78,6 @@ public class CreditTransaction extends TableImpl<CreditTransactionRecord> {
     public final TableField<CreditTransactionRecord, Integer> AMOUNT = createField(DSL.name("amount"), SQLDataType.INTEGER.nullable(false), this, "");
 
     /**
-     * The column <code>public.credit_transaction.description</code>.
-     */
-    public final TableField<CreditTransactionRecord, String> DESCRIPTION = createField(DSL.name("description"), SQLDataType.VARCHAR(200), this, "");
-
-    /**
      * The column <code>public.credit_transaction.payment_type</code>.
      */
     public final TableField<CreditTransactionRecord, String> PAYMENT_TYPE = createField(DSL.name("payment_type"), SQLDataType.VARCHAR(20).nullable(false).defaultValue(DSL.field(DSL.raw("'CREDIT'::character varying"), SQLDataType.VARCHAR)), this, "");
@@ -99,6 +96,21 @@ public class CreditTransaction extends TableImpl<CreditTransactionRecord> {
      * The column <code>public.credit_transaction.martial_art_id</code>.
      */
     public final TableField<CreditTransactionRecord, Integer> MARTIAL_ART_ID = createField(DSL.name("martial_art_id"), SQLDataType.INTEGER, this, "");
+
+    /**
+     * The column <code>public.credit_transaction.transaction_type</code>.
+     */
+    public final TableField<CreditTransactionRecord, String> TRANSACTION_TYPE = createField(DSL.name("transaction_type"), SQLDataType.VARCHAR(20).nullable(false), this, "");
+
+    /**
+     * The column <code>public.credit_transaction.period_month</code>.
+     */
+    public final TableField<CreditTransactionRecord, Integer> PERIOD_MONTH = createField(DSL.name("period_month"), SQLDataType.INTEGER, this, "");
+
+    /**
+     * The column <code>public.credit_transaction.period_year</code>.
+     */
+    public final TableField<CreditTransactionRecord, Integer> PERIOD_YEAR = createField(DSL.name("period_year"), SQLDataType.INTEGER, this, "");
 
     private CreditTransaction(Name alias, Table<CreditTransactionRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -216,6 +228,14 @@ public class CreditTransaction extends TableImpl<CreditTransactionRecord> {
             _training = new TrainingPath(this, Keys.CREDIT_TRANSACTION__CREDIT_TRANSACTION_TRAINING_ID_FKEY, null);
 
         return _training;
+    }
+
+    @Override
+    public List<Check<CreditTransactionRecord>> getChecks() {
+        return Arrays.asList(
+            Internal.createCheck(this, DSL.name("credit_transaction_period_check"), "(\nCASE payment_type\n    WHEN 'MONTHLY'::text THEN ((period_year IS NOT NULL) AND (period_month IS NOT NULL) AND ((period_month >= 1) AND (period_month <= 12)))\n    WHEN 'YEARLY'::text THEN ((period_year IS NOT NULL) AND (period_month IS NULL))\n    ELSE ((period_year IS NULL) AND (period_month IS NULL))\nEND)", true),
+            Internal.createCheck(this, DSL.name("credit_transaction_type_check"), "(((transaction_type)::text = ANY ((ARRAY['PAYMENT'::character varying, 'TOP_UP'::character varying, 'DEDUCTION'::character varying, 'REFUND'::character varying])::text[])))", true)
+        );
     }
 
     @Override

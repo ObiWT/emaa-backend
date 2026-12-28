@@ -12,7 +12,7 @@ public record StudentDto(
     String streetNo,
     String city,
     String zipCode,
-    String mobil,
+    String mobile,
     String email,
     Integer schoolId,
     Boolean vegetarian,
