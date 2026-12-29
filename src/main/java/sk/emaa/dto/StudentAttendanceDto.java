@@ -7,6 +7,7 @@ public record StudentAttendanceDto (
 		int studentId,
 		String firstname, 
 		String lastname,
+		boolean active,
 		int credit,
 		String studentType,
 		String paymentType,

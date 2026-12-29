@@ -153,10 +153,23 @@ public class AttendanceService {
 	        .where(MartialArt.MARTIAL_ART.ID.eq(martialArtId))
 	        .fetchOne(MartialArt.MARTIAL_ART.COLOR);
 
+	    // kto v danom mesiaci cvičil, ostáva v dochádzke, aj keď je dnes neaktívny
+	    Attendance monthAttendance = Attendance.ATTENDANCE.as("month_attendance");
+	    Training monthTraining = Training.TRAINING.as("month_training");
+	    var presentInMonth = DSL.exists(dsl.selectOne()
+	        .from(monthAttendance)
+	        .join(monthTraining)
+	            .on(monthTraining.ID.eq(monthAttendance.TRAINING_ID))
+	        .where(monthAttendance.STUDENT_ID.eq(Student.STUDENT.ID))
+	        .and(monthAttendance.PRESENT.isTrue())
+	        .and(monthTraining.MARTIAL_ART_ID.eq(martialArtId))
+	        .and(monthTraining.DATE.between(start, end)));
+
 	    var records = dsl.select(
 	            Student.STUDENT.ID.as("student_id"),
 	            Student.STUDENT.FIRSTNAME,
 	            Student.STUDENT.LASTNAME,
+	            Student.STUDENT.ACTIVE,
 	            Student.STUDENT.STUDENT_TYPE,
 	            StudentMartialArt.STUDENT_MARTIAL_ART.PAYMENT_TYPE,
 	            StudentMartialArt.STUDENT_MARTIAL_ART.BASE_PAYMENT_AMOUNT,
@@ -177,7 +190,7 @@ public class AttendanceService {
 	        .where(Student.STUDENT.SCHOOL_ID.eq(schoolId))
 	        .and(Training.TRAINING.DATE.between(start, end))
 	        .and(Training.TRAINING.MARTIAL_ART_ID.eq(martialArtId))
-	        .and(Student.STUDENT.ACTIVE.isTrue())
+	        .and(Student.STUDENT.ACTIVE.isTrue().or(presentInMonth))
 	        .orderBy(Student.STUDENT.LASTNAME.asc(), Student.STUDENT.FIRSTNAME.asc(), Student.STUDENT.ID.asc(), Training.TRAINING.DATE.asc())
 	        .fetch();
 
@@ -186,6 +199,7 @@ public class AttendanceService {
 	    Map<Integer, String> firstnames = new HashMap<>();
 	    Map<Integer, String> lastnames = new HashMap<>();
 	    Map<Integer, Integer> credits = new HashMap<>();
+	    Map<Integer, Boolean> actives = new HashMap<>();
 	    Map<Integer, String> studentTypes = new HashMap<>();
 	    Map<Integer, String> paymentTypes = new HashMap<>();
 	    Map<Integer, Integer> basePaymentAmounts = new HashMap<>();
@@ -235,6 +249,7 @@ public class AttendanceService {
 	        studentIds.putIfAbsent(studentId, studentId);
 	        firstnames.putIfAbsent(studentId, firstname);
 	        lastnames.putIfAbsent(studentId, lastname);
+	        actives.putIfAbsent(studentId, Boolean.TRUE.equals(r.get(Student.STUDENT.ACTIVE)));
 	        studentTypes.putIfAbsent(studentId, studentType);
 	        credits.putIfAbsent(studentId, credit);
 	        paymentTypes.putIfAbsent(studentId, paymentType);
@@ -252,6 +267,7 @@ public class AttendanceService {
 	                studentIds.get(entry.getKey()),
 	                firstnames.get(entry.getKey()),
 	                lastnames.get(entry.getKey()),
+	                actives.get(entry.getKey()),
 	                credits.get(entry.getKey()),
 	                studentTypes.get(entry.getKey()),
 	                paymentTypes.get(entry.getKey()),

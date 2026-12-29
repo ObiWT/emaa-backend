@@ -62,6 +62,7 @@ Pozor: `baseline-on-migrate=true` a `baseline-version=1` znamenajú, že na nepr
 
 ## Biznis pravidlá
 - `addTraining` založí dochádzku (`present = false`) len aktívnym žiakom s aktívnym priradením k danému umeniu. Neskôr priradení žiaci sa spätne nedopĺňajú.
+- Dochádzka mesiaca ukazuje aktívnych žiakov a k nim dnes neaktívnych, ak boli v tom mesiaci aspoň raz prítomní.
 - Pri type `CREDIT` prítomnosť odpočíta 1 vstup; jej zrušenie alebo zmazanie tréningu ho vráti.
 - `credit` je počet vstupov, `credit_transaction.amount` je suma v eurách.
 - Mesačná platba má `period_month` aj `period_year`, ročná len `period_year`, kreditné pohyby ani jedno (stráži to CHECK v databáze).
