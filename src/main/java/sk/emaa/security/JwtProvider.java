@@ -2,6 +2,7 @@ package sk.emaa.security;
 
 import java.security.Key;
 import java.util.Date;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -29,9 +30,9 @@ public class JwtProvider {
     }
 
     // === Generovanie tokenu ===
-    public String createToken(String username, String role, Integer schoolId, String schoolName) {
+    public String createToken(String username, List<String> roles, Integer schoolId, String schoolName) {
         Claims claims = Jwts.claims().setSubject(username);
-        claims.put("role", role);
+        claims.put("roles", roles);
         claims.put("schoolId", schoolId);
         claims.put("schoolName", schoolName);
 
@@ -54,39 +55,4 @@ public class JwtProvider {
                 .getBody();
     }
 
-    public String getUsername(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(getSigningKey())
-                .build()
-                .parseClaimsJws(token)
-                .getBody()
-                .getSubject();
-    }
-    
-    public Integer getSchoolId(String token) {
-        Claims claims = Jwts.parserBuilder()
-                .setSigningKey(getSigningKey())
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
-
-        return claims.get("schoolId", Integer.class);
-    }
-    
-    public Integer getSchoolIdFromAuthHeader(String authHeader) {
-    	// získanie tokenu z headeru "Bearer <token>"
-    	String token = authHeader.substring(7);
-
-        return getSchoolId(token);
-    }
-    
-    public String getRole(String token) {
-        return (String) Jwts.parserBuilder()
-                .setSigningKey(getSigningKey())
-                .build()
-                .parseClaimsJws(token)
-                .getBody()
-                .get("role");
-    }
-    
 }

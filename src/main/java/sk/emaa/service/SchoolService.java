@@ -1,5 +1,7 @@
 package sk.emaa.service;
 
+import java.util.List;
+
 import org.jooq.DSLContext;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -15,6 +17,13 @@ import sk.emaa.model.entity.tables.records.SchoolRecord;
 public class SchoolService {
 	
 	private final DSLContext dsl;
+
+    /** Všetky školy, len pre admina (stráži SecurityConfig). */
+    public List<SchoolDto> getSchools() {
+        return dsl.selectFrom(School.SCHOOL)
+                .orderBy(School.SCHOOL.NAME.asc())
+                .fetch(this::mapToDto);
+    }
 
     public SchoolDto getSchool(int schoolId) {
     	SchoolRecord school = dsl.selectFrom(School.SCHOOL)

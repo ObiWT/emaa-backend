@@ -22,6 +22,11 @@ public class StudentController {
 	
 	private final StudentService studentService;
 	
+	@GetMapping("/students")
+	public List<StudentDto> loadAllStudents() {
+		return studentService.loadAllStudents();
+	}
+	
 	@GetMapping("/students/{schoolId}")
 	public List<StudentDto> loadStudents(@PathVariable int schoolId) {
 		return studentService.loadStudents(schoolId);

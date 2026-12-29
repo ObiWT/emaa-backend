@@ -17,6 +17,7 @@ import sk.emaa.model.entity.tables.Training;
 
 /**
  * Stráži, aby prihlásený používateľ pracoval len s údajmi svojej školy.
+ * Admin pracuje so školou, ktorú si vybral (hlavička X-School-Id).
  * Na cudzie údaje odpovedá 404, rovnako ako na neexistujúce.
  */
 @Component
@@ -25,7 +26,7 @@ public class SchoolAccess {
 
     private final DSLContext dsl;
 
-    /** ID školy z tokenu, do Authentication ho ukladá JwtAuthenticationFilter. */
+    /** ID školy z tokenu (pri adminovi vybranej), do Authentication ho ukladá JwtAuthenticationFilter. */
     public int currentSchoolId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getDetails() instanceof Integer schoolId) {

@@ -8,11 +8,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -21,6 +24,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import sk.emaa.security.JwtAuthenticationFilter;
+import sk.emaa.security.Roles;
 
 @Configuration
 @EnableWebSecurity
@@ -45,8 +49,12 @@ public class SecurityConfig {
             .requestMatchers(
                 "/api/login"
             ).permitAll()
-            .anyRequest().authenticated()
+            // údaje naprieč školami
+            .requestMatchers(HttpMethod.GET, "/api/schools", "/api/students").hasRole(Roles.ADMIN)
+            .anyRequest().hasAnyRole(Roles.LOGIN_ROLES.toArray(String[]::new))
         )
+        // 401 = neprihlásený (frontend odhlási), 403 = chýba rola
+        .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
         // 👇 KRITICKÉ
         .addFilterBefore(
             jwtAuthenticationFilter,
@@ -69,7 +77,7 @@ public class SecurityConfig {
     	    "http://192.168.*:*"
 	    ));
 	    configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-	    configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept"));
+	    configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept", "X-School-Id"));
 	    configuration.setAllowCredentials(true);
 	    configuration.setMaxAge(3600L);
 

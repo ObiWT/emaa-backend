@@ -50,7 +50,7 @@ Pozor: `baseline-on-migrate=true` a `baseline-version=1` znamenajú, že na nepr
 
 ## Doménový model
 - `school` – škola; ceny tu už nie sú
-- `user_account`, `role`, `user_role` – prihlásenie a roly (`ADMIN`, `APP_INSTRUCTOR`, `APP_STUDENT`)
+- `user_account`, `role`, `user_role` – prihlásenie a roly (`ADMIN`, `APP_INSTRUCTOR`, `APP_STUDENT`), jeden používateľ ich môže mať viac
 - `student` – osobné údaje, strava, `active`, `student_type` (`STUDENT` / `INSTRUCTOR`)
 - `martial_art` – zoznam umení spoločný pre všetky školy v databáze: `code` (jedinečný), `name`, `program_type` (`CONTINUOUS` / `COURSE`), `color`
 - `school_martial_art` – čo škola ponúka: `active` a predvolené ceny
@@ -69,7 +69,11 @@ Pozor: `baseline-on-migrate=true` a `baseline-version=1` znamenajú, že na nepr
 - Dátum narodenia chodí v DTO ako `dd.MM.yyyy`, dátum tréningu ako ISO.
 
 ## Bezpečnosť
-- Token obsahuje `role`, `schoolId` a `schoolName`. Každá nová metóda služby musí cez `SchoolAccess` overiť, že údaje patria škole prihláseného používateľa. Na cudzie údaje sa odpovedá 404.
-- 401/403 používaj len pri probléme s prihlásením, frontend pri nich používateľa odhlási.
-- Roly sa zatiaľ nevynucujú, login vydáva každému `"USER"`. Login ani nekontroluje `user_account.active`.
+- Token obsahuje `roles` (zoznam), `schoolId` a `schoolName`. Každá nová metóda služby musí cez `SchoolAccess` overiť, že údaje patria škole prihláseného používateľa. Na cudzie údaje sa odpovedá 404.
+- 401 = problém s prihlásením (frontend používateľa odhlási), 403 = chýba rola (frontend len zobrazí hlášku).
+- Roly (kódy v `security/Roles`): `APP_INSTRUCTOR` spravuje celú svoju školu vrátane cenníka, ponuky umení a adresy, nemení len `grade`. `ADMIN` je pre celú organizáciu a smie všetko, ako jediný mení `grade`, školu mať nemusí.
+- Keď žiaka uloží inštruktor, ostane pôvodný `grade`, pri novom priradení je 0.
+- Admin posiela školu, v ktorej pracuje, v hlavičke `X-School-Id`; pri ostatných rolách sa ignoruje. Údaje naprieč školami (`GET /api/schools`, `GET /api/students`) sú len pre admina.
+- Prihlási sa len aktívne konto s rolou `ADMIN` alebo `APP_INSTRUCTOR`. Žiaci (`APP_STUDENT`) prístup zatiaľ nemajú, neskôr ho možno dostanú.
+- Roly sa priraďujú priamo v databáze, GUI na to nie je. Zmena platí po novom prihlásení.
 - Heslá, tokeny ani osobné údaje žiakov nepatria do gitu ani do logov.

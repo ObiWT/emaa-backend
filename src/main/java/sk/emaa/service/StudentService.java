@@ -3,13 +3,16 @@ package sk.emaa.service;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
+import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import sk.emaa.security.Roles;
 import sk.emaa.security.SchoolAccess;
 import sk.emaa.dto.StudentDto;
 import sk.emaa.dto.StudentMartialArtDto;
@@ -33,14 +36,22 @@ public class StudentService {
     public List<StudentDto> loadStudents(int schoolId) {
         schoolAccess.checkSchool(schoolId);
 
-        List<StudentRecord> students = dsl.selectFrom(Student.STUDENT)
-                .where(Student.STUDENT.SCHOOL_ID.eq(schoolId))
+        return findStudents(Student.STUDENT.SCHOOL_ID.eq(schoolId));
+    }
+
+    /** Žiaci všetkých škôl, len pre admina (stráži SecurityConfig). */
+    public List<StudentDto> loadAllStudents() {
+        return findStudents(DSL.noCondition());
+    }
+
+    private List<StudentDto> findStudents(Condition condition) {
+        // priradenia jedným dotazom, nie zvlášť pre každého žiaka
+        Map<Integer, List<StudentMartialArtDto>> martialArts = loadMartialArts(condition);
+
+        return dsl.selectFrom(Student.STUDENT)
+                .where(condition)
                 .orderBy(Student.STUDENT.CREATED_AT.asc())
-                .fetch();
-		
-        return students.stream()
-            .map(this::mapToDto)
-            .toList();
+                .fetch(r -> mapToDto(r, martialArts.getOrDefault(r.getId(), List.of())));
     }
 
     public void createStudent(StudentDto student) {
@@ -90,6 +101,9 @@ public class StudentService {
     private void saveStudentMartialArts(DSLContext ctx, int studentId, StudentDto dto) {
         if (dto.martialArts() == null) return;
 
+        // stupeň mení len admin, inak ostáva pôvodný a ostatné zmeny sa uložia
+        boolean canChangeGrade = Roles.isAdmin();
+
         for (StudentMartialArtDto sma : dto.martialArts()) {
             if (sma.martialArtId() == null) continue;
 
@@ -103,7 +117,9 @@ public class StudentService {
             if (exists) {
                 ctx.update(StudentMartialArt.STUDENT_MARTIAL_ART)
                    .set(StudentMartialArt.STUDENT_MARTIAL_ART.ACTIVE, sma.active())
-                   .set(StudentMartialArt.STUDENT_MARTIAL_ART.GRADE, sma.grade())
+                   .set(StudentMartialArt.STUDENT_MARTIAL_ART.GRADE, canChangeGrade
+                       ? DSL.val(sma.grade(), StudentMartialArt.STUDENT_MARTIAL_ART.GRADE)
+                       : StudentMartialArt.STUDENT_MARTIAL_ART.GRADE)
                    .set(StudentMartialArt.STUDENT_MARTIAL_ART.BASE_PAYMENT_AMOUNT, sma.basePaymentAmount())
                    .set(StudentMartialArt.STUDENT_MARTIAL_ART.PAYMENT_TYPE, sma.paymentType())
                    .where(StudentMartialArt.STUDENT_MARTIAL_ART.STUDENT_ID.eq(studentId))
@@ -114,7 +130,7 @@ public class StudentService {
                    .set(StudentMartialArt.STUDENT_MARTIAL_ART.STUDENT_ID, studentId)
                    .set(StudentMartialArt.STUDENT_MARTIAL_ART.MARTIAL_ART_ID, sma.martialArtId())
                    .set(StudentMartialArt.STUDENT_MARTIAL_ART.ACTIVE, sma.active())
-                   .set(StudentMartialArt.STUDENT_MARTIAL_ART.GRADE, sma.grade())
+                   .set(StudentMartialArt.STUDENT_MARTIAL_ART.GRADE, canChangeGrade ? sma.grade() : Integer.valueOf(0))
                    .set(StudentMartialArt.STUDENT_MARTIAL_ART.BASE_PAYMENT_AMOUNT, sma.basePaymentAmount())
                    .set(StudentMartialArt.STUDENT_MARTIAL_ART.PAYMENT_TYPE, sma.paymentType())
                    .set(StudentMartialArt.STUDENT_MARTIAL_ART.CREDIT, sma.credit() != null ? sma.credit() : 0)
@@ -166,9 +182,15 @@ public class StudentService {
     }
 	
     private StudentDto mapToDto(StudentRecord record) {
-        // Načítaj všetky bojové umenia pre študenta vrátane per-BU údajov
-        List<StudentMartialArtDto> martialArts = dsl
+        return mapToDto(record, loadMartialArts(Student.STUDENT.ID.eq(record.getId()))
+            .getOrDefault(record.getId(), List.of()));
+    }
+
+    /** Priradenia k umeniam podľa ID žiaka. */
+    private Map<Integer, List<StudentMartialArtDto>> loadMartialArts(Condition studentCondition) {
+        return dsl
             .select(
+                StudentMartialArt.STUDENT_MARTIAL_ART.STUDENT_ID,
                 MartialArt.MARTIAL_ART.ID,
                 MartialArt.MARTIAL_ART.CODE,
                 MartialArt.MARTIAL_ART.NAME,
@@ -181,8 +203,10 @@ public class StudentService {
             .from(StudentMartialArt.STUDENT_MARTIAL_ART)
             .join(MartialArt.MARTIAL_ART)
                 .on(StudentMartialArt.STUDENT_MARTIAL_ART.MARTIAL_ART_ID.eq(MartialArt.MARTIAL_ART.ID))
-            .where(StudentMartialArt.STUDENT_MARTIAL_ART.STUDENT_ID.eq(record.getId()))
-            .fetch(r -> new StudentMartialArtDto(
+            .join(Student.STUDENT)
+                .on(Student.STUDENT.ID.eq(StudentMartialArt.STUDENT_MARTIAL_ART.STUDENT_ID))
+            .where(studentCondition)
+            .fetchGroups(StudentMartialArt.STUDENT_MARTIAL_ART.STUDENT_ID, r -> new StudentMartialArtDto(
                 r.get(MartialArt.MARTIAL_ART.ID),
                 r.get(MartialArt.MARTIAL_ART.CODE),
                 r.get(MartialArt.MARTIAL_ART.NAME),
@@ -192,7 +216,9 @@ public class StudentService {
                 r.get(StudentMartialArt.STUDENT_MARTIAL_ART.PAYMENT_TYPE),
                 r.get(StudentMartialArt.STUDENT_MARTIAL_ART.CREDIT)
             ));
+    }
 
+    private StudentDto mapToDto(StudentRecord record, List<StudentMartialArtDto> martialArts) {
         return new StudentDto(
                 record.getId(),
                 record.getFirstname(),

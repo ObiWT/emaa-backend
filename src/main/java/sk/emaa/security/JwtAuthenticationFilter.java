@@ -26,6 +26,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 	
 	private static final Logger logger = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
+    /** Škola, v ktorej práve pracuje admin. Pri ostatných rolách sa ignoruje. */
+    private static final String SCHOOL_HEADER = "X-School-Id";
+
     private final JwtProvider jwtProvider; // INJECTNUTÝ BEAN
 
     @Override
@@ -61,19 +64,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Claims claims = jwtProvider.getClaims(token);
 
             String username = claims.getSubject();
-            String role = claims.get("role", String.class);
-
-            SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + role);
+            // token vydaný pred zavedením rolí ich neobsahuje, používateľ sa musí prihlásiť znova
+            List<?> roles = claims.get("roles", List.class);
+            if (roles == null) {
+                filterChain.doFilter(request, response);
+                return;
+            }
 
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(
                             username,
                             null,
-                            List.of(authority)
+                            roles.stream().map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList()
                     );
 
             // škola používateľa, číta ju SchoolAccess
-            authentication.setDetails(claims.get("schoolId", Integer.class));
+            Integer schoolId = claims.get("schoolId", Integer.class);
+            if (roles.contains(Roles.ADMIN)) {
+                schoolId = selectedSchool(request, schoolId);
+            }
+            authentication.setDetails(schoolId);
 
             SecurityContextHolder.getContext().setAuthentication(authentication);
 
@@ -88,6 +98,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
     
+    private Integer selectedSchool(HttpServletRequest request, Integer defaultSchoolId) {
+        String header = request.getHeader(SCHOOL_HEADER);
+        if (header == null) {
+            return defaultSchoolId;
+        }
+        try {
+            return Integer.valueOf(header);
+        } catch (NumberFormatException e) {
+            return null; // SchoolAccess odpovie 404
+        }
+    }
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return "/api/login".equals(request.getServletPath());
